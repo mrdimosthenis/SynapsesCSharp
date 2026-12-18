@@ -3,7 +3,7 @@
 A **neural networks** library for **C#**!
 
 ```bash
-dotnet add package SynapsesCSharp --version 7.4.1
+dotnet add package SynapsesCSharp --version 8.0.0-rc.1
 ```
 
 ## Neural Network
