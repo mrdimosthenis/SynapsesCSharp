@@ -2,25 +2,29 @@
 
     <PropertyGroup>
         <IsPackable>true</IsPackable>
-        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <Title>SynapsesCSharp</Title>
         <Authors>Dimosthenis Michailidis</Authors>
         <Description>A lightweight library for neural networks that runs anywhere</Description>
-        <RepositoryUrl>https://github.com/mrdimosthenis/Synapses</RepositoryUrl>
-        <PackageTags>neural-network;machine-learning;deep-learning;cross-platform</PackageTags>
+        <RepositoryUrl>https://github.com/mrdimosthenis/SynapsesCSharp</RepositoryUrl>
+        <RepositoryBranch>master</RepositoryBranch>
+        <PackageTags>neural-network;machine-learning;deep-learning;cross-platform;csharp</PackageTags>
         <OutputType>Library</OutputType>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageVersion>7.4.1</PackageVersion>
         <TargetFramework>netstandard2.0</TargetFramework>
-        <PackageProjectUrl>https://mrdimosthenis.github.io/Synapses</PackageProjectUrl>
+        <PackageProjectUrl>https://github.com/mrdimosthenis/SynapsesCSharp</PackageProjectUrl>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <LangVersion>latest</LangVersion>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Synapses" Version="7.4.1" />
+        <PackageReference Include="Synapses" Version="8.0.0" />
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Synapses\Synapses.fsproj" />
+        <None Include="..\README.md" Pack="true" PackagePath="/" />
+        <None Include="..\LICENSE.md" Pack="true" PackagePath="/" />
     </ItemGroup>
 
 </Project>

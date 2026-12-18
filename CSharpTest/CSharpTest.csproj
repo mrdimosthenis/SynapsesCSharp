@@ -1,18 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>netcoreapp3.0</TargetFramework>
-        
+        <TargetFramework>net10.0</TargetFramework>
         <IsPackable>false</IsPackable>
-
+        <IsTestProject>true</IsTestProject>
+        <AssemblyName>CSharpTest</AssemblyName>
+        <RootNamespace>CSharpTest</RootNamespace>
+        <LangVersion>latest</LangVersion>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="SynapsesCSharp" Version="7.4.1" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="16.2.0" />
-        <PackageReference Include="xunit" Version="2.4.0" />
-        <PackageReference Include="xunit.runner.visualstudio" Version="2.4.0" />
-        <PackageReference Include="coverlet.collector" Version="1.0.1" />
+        <Content Include="..\resources\drawing.svg" Link="resources\drawing.svg" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\resources\mnist.csv" Link="resources\mnist.csv" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\resources\network.json" Link="resources\network.json" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\resources\preprocessor.json" Link="resources\preprocessor.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SynapsesCSharp\SynapsesCSharp.csproj" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+        <PackageReference Include="xunit" Version="2.9.3" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+        <PackageReference Include="coverlet.collector" Version="10.1.1" />
     </ItemGroup>
 
 </Project>

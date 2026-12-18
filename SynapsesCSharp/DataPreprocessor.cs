@@ -8,15 +8,34 @@ using Synapses.Model.Encoding;
 
 namespace SynapsesCSharp
 {
-    public class DataPreprocessor
+    /// <summary>
+    /// A fitted data preprocessor that encodes and decodes datapoints.
+    /// </summary>
+    /// <remarks>
+    /// A preprocessor one-hot encodes discrete attributes and min-max normalizes
+    /// continuous attributes. Attribute order in encoded datapoints follows the
+    /// order passed to <see cref="init"/>.
+    /// </remarks>
+    public sealed class DataPreprocessor
     {
-        readonly LazyList<Preprocessor.Attribute> contents;
+        internal readonly LazyList<Preprocessor.Attribute> Contents;
 
-        public DataPreprocessor(LazyList<Preprocessor.Attribute> _contents)
+        internal DataPreprocessor(LazyList<Preprocessor.Attribute> contents)
         {
-            contents = _contents;
+            Contents = contents;
         }
 
+        /// <summary>
+        /// Creates a preprocessor by scanning a dataset.
+        /// </summary>
+        /// <param name="keysWithDiscreteFlags">
+        /// Attribute names paired with true for discrete attributes and false for
+        /// continuous attributes.
+        /// </param>
+        /// <param name="datapoints">
+        /// String-valued datapoint dictionaries containing every attribute.
+        /// </param>
+        /// <returns>A fitted data preprocessor.</returns>
         public static DataPreprocessor init(
             (string, bool)[] keysWithDiscreteFlags,
             IEnumerable<Dictionary<string, string>> datapoints)
@@ -34,42 +53,65 @@ namespace SynapsesCSharp
                         )
                     )
                 );
-            LazyList<Preprocessor.Attribute> _contents = DataPreprocessorModule.init(ksFls, data);
-            return new DataPreprocessor(_contents);
+            LazyList<Preprocessor.Attribute> contents =
+                DataPreprocessorModule.init(ksFls, data);
+            return new DataPreprocessor(contents);
         }
 
+        /// <summary>
+        /// Encodes a datapoint into values between 0.0 and 1.0.
+        /// </summary>
+        /// <param name="dataPreprocessor">The fitted data preprocessor.</param>
+        /// <param name="datapoint">A string-valued datapoint dictionary.</param>
+        /// <returns>The encoded values in attribute order.</returns>
         public static double[] encodedDatapoint(
             DataPreprocessor dataPreprocessor,
-            Dictionary<String, String> datapoint)
+            Dictionary<string, string> datapoint)
         {
             FSharpMap<string, string> point = datapoint.Aggregate(
                 new FSharpMap<string, string>(Enumerable.Empty<Tuple<string, string>>()),
                 (acc, kv) => acc.Add(kv.Key, kv.Value)
             );
             return DataPreprocessorModule
-                .encodedDatapoint(dataPreprocessor.contents, point)
+                .encodedDatapoint(dataPreprocessor.Contents, point)
                 .ToArray();
         }
 
-        public static Dictionary<String, String> decodedDatapoint(
+        /// <summary>
+        /// Decodes encoded values back into a string-valued datapoint dictionary.
+        /// </summary>
+        /// <param name="dataPreprocessor">The fitted data preprocessor.</param>
+        /// <param name="encodedValues">The encoded values of a datapoint.</param>
+        /// <returns>A dictionary mapping attribute names to decoded values.</returns>
+        public static Dictionary<string, string> decodedDatapoint(
             DataPreprocessor dataPreprocessor,
             double[] encodedValues)
         {
             FSharpList<double> evs = ListModule.OfSeq(encodedValues);
             return DataPreprocessorModule
-                .decodedDatapoint(dataPreprocessor.contents, evs)
+                .decodedDatapoint(dataPreprocessor.Contents, evs)
                 .ToDictionary(x => x.Key, x => x.Value);
         }
 
-        public static String toJson(DataPreprocessor dataPreprocessor)
+        /// <summary>
+        /// Returns the JSON representation of the preprocessor.
+        /// </summary>
+        /// <param name="dataPreprocessor">The data preprocessor.</param>
+        /// <returns>The JSON representation of the preprocessor.</returns>
+        public static string toJson(DataPreprocessor dataPreprocessor)
         {
-            return DataPreprocessorModule.toJson(dataPreprocessor.contents);
+            return DataPreprocessorModule.toJson(dataPreprocessor.Contents);
         }
 
-        public static DataPreprocessor ofJson(String json)
+        /// <summary>
+        /// Parses a preprocessor from its JSON representation.
+        /// </summary>
+        /// <param name="json">The JSON representation of the preprocessor.</param>
+        /// <returns>The parsed data preprocessor.</returns>
+        public static DataPreprocessor ofJson(string json)
         {
-            LazyList<Preprocessor.Attribute> _contents = DataPreprocessorModule.ofJson(json);
-            return new DataPreprocessor(_contents);
+            LazyList<Preprocessor.Attribute> contents = DataPreprocessorModule.ofJson(json);
+            return new DataPreprocessor(contents);
         }
     }
 }

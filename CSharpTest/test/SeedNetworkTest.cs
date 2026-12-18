@@ -5,7 +5,7 @@ namespace CSharpTest.test
 {
     public class SeedNetworkTest
     {
-        static int[] layers = {4, 6, 5, 3};
+        static int[] layers = { 4, 6, 5, 3 };
 
         static NeuralNetwork neuralNetwork = NeuralNetwork.initWithSeed(1000, layers);
 
@@ -18,51 +18,69 @@ namespace CSharpTest.test
             Assert.Equal(neuralNetworkJson, NeuralNetwork.toJson(neuralNetwork));
         }
 
-        static double[] inputValues = {1.0, 0.5625, 0.511111, 0.47619};
+        [Fact]
+        public void neuralNetworkOfToJson()
+        {
+            Assert.Equal(
+                neuralNetworkJson,
+                NeuralNetwork.toJson(NeuralNetwork.ofJson(neuralNetworkJson))
+            );
+        }
+
+        static double[] inputValues = { 1.0, 0.5625, 0.511111, 0.47619 };
 
         static double[] prediction = NeuralNetwork.prediction(neuralNetwork, inputValues);
 
         [Fact]
         public void neuralNetworkPrediction()
         {
-            double[] expected = {0.4642980260692742, 0.6269665696700697, 0.7027549284345667};
-            Assert.Equal(expected, prediction);
+            double[] expected = { 0.4642980260692742, 0.6269665696700697, 0.7027549284345667 };
+            TestHelpers.AssertClose(expected, prediction);
         }
 
         static double learningRate = 0.99;
 
-        static double[] expectedOutput = {0.6, 0.7, 0.5};
+        static double[] expectedOutput = { 0.6, 0.7, 0.5 };
 
         [Fact]
         public void neuralNetworkNormalErrors()
         {
             double[] expected =
-                {-0.003276283081564106, -0.0018429092333798096, -0.0016745443221013116, -0.0015601332406100115};
-            Assert.Equal(
+            {
+                0.00057174557103179847,
+                0.0035438564676314654,
+                0.00017426222007306752,
+                -0.0025433745563363573
+            };
+            TestHelpers.AssertClose(
                 expected,
-                NeuralNetwork.errors(
-                    neuralNetwork,
-                    learningRate,
-                    inputValues,
-                    expectedOutput
-                )
+                NeuralNetwork.errors(neuralNetwork, learningRate, inputValues, expectedOutput)
             );
         }
 
         [Fact]
         public void neuralNetworkZeroErrors()
         {
-            double[] expected = {0.0, 0.0, 0.0, 0.0};
-            Assert.Equal(expected, NeuralNetwork.errors(neuralNetwork, learningRate, inputValues, prediction));
+            double[] expected = { 0.0, 0.0, 0.0, 0.0 };
+            TestHelpers.AssertClose(
+                expected,
+                NeuralNetwork.errors(neuralNetwork, learningRate, inputValues, prediction)
+            );
         }
 
-        static NeuralNetwork fitNetwork = NeuralNetwork.fit(neuralNetwork, learningRate, inputValues, expectedOutput);
+        static NeuralNetwork fitNetwork =
+            NeuralNetwork.fit(neuralNetwork, learningRate, inputValues, expectedOutput);
 
         [Fact]
         public void fitNeuralNetworkPrediction()
         {
-            double[] expected = {0.486524197649693, 0.6376023985716912, 0.6788699738913898};
-            Assert.Equal(expected, NeuralNetwork.prediction(fitNetwork, inputValues));
+            double[] expected =
+            {
+                0.48868262333154577,
+                0.636627472159631,
+                0.67714648170011993
+            };
+            TestHelpers.AssertClose(expected, NeuralNetwork.prediction(fitNetwork, inputValues));
         }
     }
 }

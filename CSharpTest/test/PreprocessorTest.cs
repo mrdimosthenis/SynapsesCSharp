@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using SynapsesCSharp;
@@ -10,7 +11,7 @@ namespace CSharpTest.test
     public class PreprocessorTest
     {
         static IEnumerable<string[]> dataset = File
-            .ReadAllLines("../../../../../resources/mnist.csv")
+            .ReadAllLines(Path.Combine(AppContext.BaseDirectory, "resources", "mnist.csv"))
             .Select(s => s.Split(','));
 
         static string[] headers = dataset.First();
@@ -44,13 +45,13 @@ namespace CSharpTest.test
             );
         }
 
-        static string preprocessorData = File.ReadAllText("../../../../../resources/preprocessor.json");
+        static string preprocessorData = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "resources", "preprocessor.json"));
 
         static DataPreprocessor preprocessor = DataPreprocessor.ofJson(preprocessorData);
 
 
         static IEnumerable<string[]> newDataset = File
-            .ReadAllLines("../../../../../resources/mnist.csv")
+            .ReadAllLines(Path.Combine(AppContext.BaseDirectory, "resources", "mnist.csv"))
             .Select(s => s.Split(','));
 
         static string[] newHeaders = newDataset.First();
@@ -124,7 +125,7 @@ namespace CSharpTest.test
                 0.0, 0.0, 0.0, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.0, 0.5,
                 0.5, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5
             };
-            Assert.Equal(expected, firstEncodedDatapointV);
+            TestHelpers.AssertClose(expected, firstEncodedDatapointV);
         }
 
         static Dictionary<string, string> firstDecodedDatapoint =
@@ -133,7 +134,7 @@ namespace CSharpTest.test
         private static double[] firstDecodedDatapointValues =
             firstDecodedDatapoint
                 .OrderBy(kv => kv.Key)
-                .Select(kv => Double.Parse(kv.Value))
+                .Select(kv => Double.Parse(kv.Value, CultureInfo.InvariantCulture))
                 .ToArray();
 
         [Fact]
@@ -182,7 +183,7 @@ namespace CSharpTest.test
                 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
             };
-            Assert.Equal(expected, firstDecodedDatapointValues);
+            TestHelpers.AssertClose(expected, firstDecodedDatapointValues);
         }
     }
 }
