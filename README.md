@@ -81,6 +81,37 @@ foreach (var sample in dataset)
 }
 ```
 
+### XOR example
+
+A minimal test that a network with a hidden layer can learn the XOR function:
+
+```csharp
+var xorData = new (double[] Input, double[] Expected)[]
+{
+    (new[] { 0.0, 0.0 }, new[] { 0.0 }),
+    (new[] { 0.0, 1.0 }, new[] { 1.0 }),
+    (new[] { 1.0, 0.0 }, new[] { 1.0 }),
+    (new[] { 1.0, 1.0 }, new[] { 0.0 })
+};
+
+NeuralNetwork xorNetwork = new NeuralNetwork(new[] { 2, 3, 1 }, 42);
+
+for (int epoch = 0; epoch < 2000; epoch++)
+{
+    foreach (var sample in xorData)
+    {
+        xorNetwork.fit(0.5, sample.Input, sample.Expected);
+    }
+}
+
+// [0, 0] -> ~0.0
+// [0, 1] -> ~1.0
+// [1, 0] -> ~1.0
+// [1, 1] -> ~0.0
+```
+
+The same convergence check is covered by `XorTest`.
+
 ### Parallel operations
 
 For networks with large layers, use the parallel counterparts of `prediction`,
