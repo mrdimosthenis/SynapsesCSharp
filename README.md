@@ -10,26 +10,37 @@ dotnet add package SynapsesCSharp --version 7.4.1
 
 ### Create a neural network
 
-Import `SynapsesCSharp`, call `NeuralNetwork.init` and provide the size of each
-_layer_.
+Import `SynapsesCSharp` and create a `NeuralNetwork` by providing the size of
+each _layer_.
 
 ```csharp
 using SynapsesCSharp;
 
 int[] layers = { 4, 6, 5, 3 };
-NeuralNetwork neuralNetwork = NeuralNetwork.init(layers);
+NeuralNetwork neuralNetwork = new NeuralNetwork(layers);
 ```
 
 `neuralNetwork` has 4 layers. The first layer has 4 input nodes and the last
 layer has 3 output nodes. There are 2 hidden layers with 6 and 5 neurons
 respectively.
 
+A reproducible network can be created by providing a seed:
+
+```csharp
+NeuralNetwork seededNetwork = new NeuralNetwork(layers, 1000);
+```
+
+A network can also be created from its JSON representation:
+
+```csharp
+NeuralNetwork loadedNetwork = new NeuralNetwork(json);
+```
+
 ### Get a prediction
 
 ```csharp
 double[] inputValues = { 1.0, 0.5625, 0.511111, 0.47619 };
-double[] prediction =
-    NeuralNetwork.prediction(neuralNetwork, inputValues);
+double[] prediction = neuralNetwork.prediction(inputValues);
 ```
 
 `prediction` should be something like `[ 0.8296, 0.6996, 0.4541 ]`.
@@ -42,17 +53,15 @@ input and output layers respectively.
 ```csharp
 double learningRate = 0.5;
 double[] expectedOutput = { 0.0, 1.0, 0.0 };
-NeuralNetwork fitNetwork =
-    NeuralNetwork.fit(
-        neuralNetwork,
-        learningRate,
-        inputValues,
-        expectedOutput
-    );
+
+neuralNetwork.fit(
+    learningRate,
+    inputValues,
+    expectedOutput
+);
 ```
 
-`fitNetwork` is a new neural network trained with a single observation.
-Networks are immutable; the original network is not modified.
+`fit` adjusts the weights of `neuralNetwork` to a single observation in place.
 
 To train a neural network, fit with multiple observations, for example by
 looping over a dataset:
@@ -60,16 +69,14 @@ looping over a dataset:
 ```csharp
 IEnumerable<(double[] inputValues, double[] expectedOutput)> dataset = ...;
 
-NeuralNetwork trainedNetwork = dataset.Aggregate(
-    neuralNetwork,
-    (currentNetwork, sample) =>
-        NeuralNetwork.fit(
-            currentNetwork,
-            learningRate,
-            sample.inputValues,
-            sample.expectedOutput
-        )
-);
+foreach (var sample in dataset)
+{
+    neuralNetwork.fit(
+        learningRate,
+        sample.inputValues,
+        sample.expectedOutput
+    );
+}
 ```
 
 ### Parallel operations
@@ -79,26 +86,24 @@ For networks with large layers, use the parallel counterparts of `prediction`,
 
 ```csharp
 double[] parallelPrediction =
-    NeuralNetwork.parPrediction(neuralNetwork, inputValues);
+    neuralNetwork.parPrediction(inputValues);
 
 double[] parallelErrors =
-    NeuralNetwork.parErrors(
-        neuralNetwork,
+    neuralNetwork.parErrors(
         learningRate,
         inputValues,
         expectedOutput
     );
 
-NeuralNetwork parallelFitNetwork =
-    NeuralNetwork.parFit(
-        neuralNetwork,
-        learningRate,
-        inputValues,
-        expectedOutput
-    );
+neuralNetwork.parFit(
+    learningRate,
+    inputValues,
+    expectedOutput
+);
 ```
 
-For small networks, the serial versions are usually faster.
+For small networks, the serial versions are usually faster. Like `fit`,
+`parFit` modifies the network in place.
 
 > **Performance note:** Parallel operations allocate many short-lived objects.
 > For allocation-heavy workloads, enable server garbage collection in your
@@ -112,9 +117,9 @@ For small networks, the serial versions are usually faster.
 
 ### Create a customized neural network
 
-The _activation function_ of the neurons created with `NeuralNetwork.init` is a
-sigmoid one. If you want to customize the _activation functions_ and the _weight
-distribution_, call `NeuralNetwork.customizedInit`.
+The _activation function_ of the neurons created with `new NeuralNetwork(layers)`
+is a sigmoid one. If you want to customize the _activation functions_ and the
+_weight distribution_, pass them to the constructor.
 
 ```csharp
 using System;
@@ -139,7 +144,7 @@ double weightInitF(int _layerIndex) {
 }
 
 NeuralNetwork customizedNetwork =
-    NeuralNetwork.customizedInit(
+    new NeuralNetwork(
         layers,
         activationF,
         weightInitF
@@ -152,7 +157,7 @@ Available activation functions are `ActivationFunction.sigmoid`,
 
 ## Visualization
 
-Call `NeuralNetwork.toSvg` to take a brief look at its _svg drawing_.
+Call `toSvg` to take a brief look at its _svg drawing_.
 
 ![Network Drawing](https://github.com/mrdimosthenis/SynapsesCSharp/blob/master/network-drawing.png?raw=true)
 
@@ -160,7 +165,7 @@ The color of each neuron depends on its _activation function_ while the
 transparency of the synapses depends on their _weight_.
 
 ```csharp
-string svg = NeuralNetwork.toSvg(customizedNetwork);
+string svg = customizedNetwork.toSvg();
 ```
 
 ## Save and load a neural network
@@ -171,22 +176,21 @@ and then load and make predictions in JavaScript!
 
 ### toJson
 
-Call `NeuralNetwork.toJson` on a neural network and get a string representation
-of it. Use it as you like. Save `json` in the file system or insert into a
-database table.
+Call `toJson` on a neural network and get a string representation of it.
+Use it as you like. Save `json` in the file system or insert into a database
+table.
 
 ```csharp
-string json = NeuralNetwork.toJson(customizedNetwork);
+string json = customizedNetwork.toJson();
 ```
 
 ### ofJson
 
 ```csharp
-NeuralNetwork loadedNetwork = NeuralNetwork.ofJson(json);
+NeuralNetwork loadedNetwork = new NeuralNetwork(json);
 ```
 
-As the name suggests, `NeuralNetwork.ofJson` turns a json string into a neural
-network.
+`new NeuralNetwork(json)` turns a json string into a neural network.
 
 ## Encoding and decoding
 
@@ -196,7 +200,7 @@ _Minmax normalization_ scales continuous attributes into values between _0.0_
 and _1.0_.
 You can use `DataPreprocessor` for datapoint encoding and decoding.
 
-The first parameter of `DataPreprocessor.init` is a list of tuples
+The first parameter of the `DataPreprocessor` constructor is a list of tuples
 _(attributeName, discreteOrNot)_.
 
 ```csharp
@@ -242,7 +246,7 @@ IEnumerable<Dictionary<string, string>> dataset =
     };
 
 DataPreprocessor dataPreprocessor =
-    DataPreprocessor.init(
+    new DataPreprocessor(
         new (string, bool)[]
             {
                 ("petal_length", false),
@@ -255,7 +259,7 @@ DataPreprocessor dataPreprocessor =
     );
 
 IEnumerable<double[]> encodedDatapoints = dataset.Select(x =>
-    DataPreprocessor.encodedDatapoint(dataPreprocessor, x)
+    dataPreprocessor.encodedDatapoint(x)
 );
 ```
 
@@ -267,8 +271,8 @@ IEnumerable<double[]> encodedDatapoints = dataset.Select(x =>
   [ 1.0     , 1.0     , 0.166667, 0.0     , 1.0, 0.0, 0.0 ] ]
 ```
 
-Save and load the preprocessor by calling `DataPreprocessor.toJson` and
-`DataPreprocessor.ofJson`.
+Save and load the preprocessor by calling `dataPreprocessor.toJson()` and
+`new DataPreprocessor(json)`.
 
 ## Evaluation
 

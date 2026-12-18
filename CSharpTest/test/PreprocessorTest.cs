@@ -30,24 +30,24 @@ namespace CSharpTest.test
                 .Prepend(("label", true))
                 .ToArray();
 
-        static DataPreprocessor justCreatedPreprocessor = DataPreprocessor.init(keysWithDiscreteFlags, datapointsEnum);
+        static DataPreprocessor justCreatedPreprocessor = new DataPreprocessor(keysWithDiscreteFlags, datapointsEnum);
 
-        static string justCreatedPreprocessorJson = DataPreprocessor.toJson(justCreatedPreprocessor);
+        static string justCreatedPreprocessorJson = justCreatedPreprocessor.toJson();
 
 
         [Fact]
         public void justCreatedPreprocessorToOfJson()
         {
-            DataPreprocessor preprocessorJson = DataPreprocessor.ofJson(justCreatedPreprocessorJson);
+            DataPreprocessor preprocessorJson = new DataPreprocessor(justCreatedPreprocessorJson);
             Assert.Equal(
                 justCreatedPreprocessorJson,
-                DataPreprocessor.toJson(preprocessorJson)
+                preprocessorJson.toJson()
             );
         }
 
         static string preprocessorData = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "resources", "preprocessor.json"));
 
-        static DataPreprocessor preprocessor = DataPreprocessor.ofJson(preprocessorData);
+        static DataPreprocessor preprocessor = new DataPreprocessor(preprocessorData);
 
 
         static IEnumerable<string[]> newDataset = File
@@ -63,7 +63,7 @@ namespace CSharpTest.test
                 .Zip(newHeaders)
                 .ToDictionary(x => x.Second, x => x.First);
 
-        static double[] firstEncodedDatapointV = DataPreprocessor.encodedDatapoint(preprocessor, firstDatapoint);
+        static double[] firstEncodedDatapointV = preprocessor.encodedDatapoint(firstDatapoint);
 
         [Fact]
         public void firstEncodedDatapoint()
@@ -129,7 +129,7 @@ namespace CSharpTest.test
         }
 
         static Dictionary<string, string> firstDecodedDatapoint =
-            DataPreprocessor.decodedDatapoint(preprocessor, firstEncodedDatapointV);
+            preprocessor.decodedDatapoint(firstEncodedDatapointV);
 
         private static double[] firstDecodedDatapointValues =
             firstDecodedDatapoint

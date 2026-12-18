@@ -13,43 +13,32 @@ namespace SynapsesCSharp
     /// A fully connected feed-forward neural network.
     /// </summary>
     /// <remarks>
-    /// Networks are immutable. Training functions return a new network and do
-    /// not modify the original network.
+    /// Calling <see cref="fit"/> or <see cref="parFit"/> adjusts the weights of
+    /// the network in place.
     /// </remarks>
     public sealed class NeuralNetwork
     {
-        internal readonly LazyList<LazyList<Neuron.Neuron>> Contents;
-
-        internal NeuralNetwork(LazyList<LazyList<Neuron.Neuron>> contents)
-        {
-            Contents = contents;
-        }
+        LazyList<LazyList<Neuron.Neuron>> contents;
 
         /// <summary>
         /// Creates a randomly initialized neural network.
         /// </summary>
         /// <param name="layers">The size of each layer, from input to output.</param>
-        /// <returns>A new neural network.</returns>
-        public static NeuralNetwork init(int[] layers)
+        public NeuralNetwork(int[] layers)
         {
             FSharpList<int> ls = ListModule.OfSeq(layers);
-            LazyList<LazyList<Neuron.Neuron>> contents =
-                NeuralNetworkModule.init(ls);
-            return new NeuralNetwork(contents);
+            contents = NeuralNetworkModule.init(ls);
         }
 
         /// <summary>
         /// Creates a deterministic neural network using a seed.
         /// </summary>
-        /// <param name="seed">The pseudorandom number generator seed.</param>
         /// <param name="layers">The size of each layer, from input to output.</param>
-        /// <returns>A new deterministic neural network.</returns>
-        public static NeuralNetwork initWithSeed(int seed, int[] layers)
+        /// <param name="seed">The pseudorandom number generator seed.</param>
+        public NeuralNetwork(int[] layers, int seed)
         {
             FSharpList<int> ls = ListModule.OfSeq(layers);
-            LazyList<LazyList<Neuron.Neuron>> contents =
-                NeuralNetworkModule.initWithSeed(seed, ls);
-            return new NeuralNetwork(contents);
+            contents = NeuralNetworkModule.initWithSeed(seed, ls);
         }
 
         /// <summary>
@@ -64,8 +53,7 @@ namespace SynapsesCSharp
         /// A function receiving the zero-based layer index and returning a
         /// weight for each synapse.
         /// </param>
-        /// <returns>A new neural network.</returns>
-        public static NeuralNetwork customizedInit(
+        public NeuralNetwork(
             int[] layers,
             Func<int, ActivationFunction> activationF,
             Func<int, double> weightInitF)
@@ -75,33 +63,38 @@ namespace SynapsesCSharp
                 (Converter<int, Activation.Function>)(x => activationF(x).Contents);
             FSharpFunc<int, double> weightF =
                 (Converter<int, double>)(x => weightInitF(x));
-            LazyList<LazyList<Neuron.Neuron>> contents =
-                NeuralNetworkModule.customizedInit(ls, actF, weightF);
-            return new NeuralNetwork(contents);
+            contents = NeuralNetworkModule.customizedInit(ls, actF, weightF);
+        }
+
+        /// <summary>
+        /// Creates a neural network by parsing its JSON representation.
+        /// </summary>
+        /// <param name="json">The JSON representation of the network.</param>
+        public NeuralNetwork(string json)
+        {
+            contents = NeuralNetworkModule.ofJson(json);
         }
 
         /// <summary>
         /// Makes a prediction for the given input values.
         /// </summary>
-        /// <param name="network">The neural network.</param>
         /// <param name="inputValues">
         /// One value per input node, matching the size of the input layer.
         /// </param>
         /// <returns>
         /// One value per output node, matching the size of the output layer.
         /// </returns>
-        public static double[] prediction(NeuralNetwork network, double[] inputValues)
+        public double[] prediction(double[] inputValues)
         {
             FSharpList<double> ivs = ListModule.OfSeq(inputValues);
             return NeuralNetworkModule
-                .prediction(network.Contents, ivs)
+                .prediction(contents, ivs)
                 .ToArray();
         }
 
         /// <summary>
         /// Makes a prediction for the given input values in parallel.
         /// </summary>
-        /// <param name="network">The neural network.</param>
         /// <param name="inputValues">
         /// One value per input node, matching the size of the input layer.
         /// </param>
@@ -112,11 +105,11 @@ namespace SynapsesCSharp
         /// Useful for networks with large layers. For small networks
         /// <see cref="prediction"/> is usually faster.
         /// </remarks>
-        public static double[] parPrediction(NeuralNetwork network, double[] inputValues)
+        public double[] parPrediction(double[] inputValues)
         {
             FSharpList<double> ivs = ListModule.OfSeq(inputValues);
             return NeuralNetworkModule
-                .parPrediction(network.Contents, ivs)
+                .parPrediction(contents, ivs)
                 .ToArray();
         }
 
@@ -124,7 +117,6 @@ namespace SynapsesCSharp
         /// Calculates the backpropagated errors for a single observation without
         /// modifying the network weights.
         /// </summary>
-        /// <param name="network">The neural network.</param>
         /// <param name="learningRate">
         /// Learning rate parameter kept for API compatibility with
         /// <see cref="fit"/>; the returned error values do not depend on it.
@@ -137,8 +129,7 @@ namespace SynapsesCSharp
         /// layer.
         /// </param>
         /// <returns>One error value per input node.</returns>
-        public static double[] errors(
-            NeuralNetwork network,
+        public double[] errors(
             double learningRate,
             double[] inputValues,
             double[] expectedOutput)
@@ -146,7 +137,7 @@ namespace SynapsesCSharp
             FSharpList<double> ivs = ListModule.OfSeq(inputValues);
             FSharpList<double> eos = ListModule.OfSeq(expectedOutput);
             return NeuralNetworkModule
-                .errors(network.Contents, learningRate, ivs, eos)
+                .errors(contents, learningRate, ivs, eos)
                 .ToArray();
         }
 
@@ -154,7 +145,6 @@ namespace SynapsesCSharp
         /// Calculates the backpropagated errors for a single observation in
         /// parallel without modifying the network weights.
         /// </summary>
-        /// <param name="network">The neural network.</param>
         /// <param name="learningRate">
         /// Learning rate parameter kept for API compatibility with
         /// <see cref="parFit"/>; the returned error values do not depend on it.
@@ -171,8 +161,7 @@ namespace SynapsesCSharp
         /// Useful for networks with large layers. For small networks
         /// <see cref="errors"/> is usually faster.
         /// </remarks>
-        public static double[] parErrors(
-            NeuralNetwork network,
+        public double[] parErrors(
             double learningRate,
             double[] inputValues,
             double[] expectedOutput)
@@ -180,14 +169,13 @@ namespace SynapsesCSharp
             FSharpList<double> ivs = ListModule.OfSeq(inputValues);
             FSharpList<double> eos = ListModule.OfSeq(expectedOutput);
             return NeuralNetworkModule
-                .parErrors(network.Contents, learningRate, ivs, eos)
+                .parErrors(contents, learningRate, ivs, eos)
                 .ToArray();
         }
 
         /// <summary>
-        /// Returns a new network with weights adjusted to a single observation.
+        /// Adjusts the weights of the network to a single observation.
         /// </summary>
-        /// <param name="network">The neural network.</param>
         /// <param name="learningRate">
         /// Controls how strongly the weights are adjusted.
         /// </param>
@@ -198,25 +186,24 @@ namespace SynapsesCSharp
         /// One expected value per output node, matching the size of the output
         /// layer.
         /// </param>
-        /// <returns>A new, trained neural network.</returns>
-        public static NeuralNetwork fit(
-            NeuralNetwork network,
+        /// <remarks>
+        /// The network is modified in place. To train with multiple observations,
+        /// call this method for each observation in sequence.
+        /// </remarks>
+        public void fit(
             double learningRate,
             double[] inputValues,
             double[] expectedOutput)
         {
             FSharpList<double> ivs = ListModule.OfSeq(inputValues);
             FSharpList<double> eos = ListModule.OfSeq(expectedOutput);
-            LazyList<LazyList<Neuron.Neuron>> contents =
-                NeuralNetworkModule.fit(network.Contents, learningRate, ivs, eos);
-            return new NeuralNetwork(contents);
+            contents =
+                NeuralNetworkModule.fit(contents, learningRate, ivs, eos);
         }
 
         /// <summary>
-        /// Returns a new network with weights adjusted to a single observation in
-        /// parallel.
+        /// Adjusts the weights of the network to a single observation in parallel.
         /// </summary>
-        /// <param name="network">The neural network.</param>
         /// <param name="learningRate">
         /// Controls how strongly the weights are adjusted.
         /// </param>
@@ -227,53 +214,37 @@ namespace SynapsesCSharp
         /// One expected value per output node, matching the size of the output
         /// layer.
         /// </param>
-        /// <returns>A new, trained neural network.</returns>
         /// <remarks>
-        /// Useful for networks with large layers. For small networks
-        /// <see cref="fit"/> is usually faster.
+        /// The network is modified in place. Useful for networks with large
+        /// layers. For small networks <see cref="fit"/> is usually faster.
         /// </remarks>
-        public static NeuralNetwork parFit(
-            NeuralNetwork network,
+        public void parFit(
             double learningRate,
             double[] inputValues,
             double[] expectedOutput)
         {
             FSharpList<double> ivs = ListModule.OfSeq(inputValues);
             FSharpList<double> eos = ListModule.OfSeq(expectedOutput);
-            LazyList<LazyList<Neuron.Neuron>> contents =
-                NeuralNetworkModule.parFit(network.Contents, learningRate, ivs, eos);
-            return new NeuralNetwork(contents);
+            contents =
+                NeuralNetworkModule.parFit(contents, learningRate, ivs, eos);
         }
 
         /// <summary>
         /// Returns the JSON representation of the network.
         /// </summary>
-        /// <param name="network">The neural network.</param>
         /// <returns>The JSON representation of the network.</returns>
-        public static string toJson(NeuralNetwork network)
+        public string toJson()
         {
-            return NeuralNetworkModule.toJson(network.Contents);
-        }
-
-        /// <summary>
-        /// Parses a neural network from its JSON representation.
-        /// </summary>
-        /// <param name="json">The JSON representation of the network.</param>
-        /// <returns>The parsed neural network.</returns>
-        public static NeuralNetwork ofJson(string json)
-        {
-            LazyList<LazyList<Neuron.Neuron>> contents = NeuralNetworkModule.ofJson(json);
-            return new NeuralNetwork(contents);
+            return NeuralNetworkModule.toJson(contents);
         }
 
         /// <summary>
         /// Returns an SVG drawing of the neural network.
         /// </summary>
-        /// <param name="network">The neural network.</param>
         /// <returns>The SVG drawing as a string.</returns>
-        public static string toSvg(NeuralNetwork network)
+        public string toSvg()
         {
-            return NeuralNetworkModule.toSvg(network.Contents);
+            return NeuralNetworkModule.toSvg(contents);
         }
     }
 }

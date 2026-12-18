@@ -7,9 +7,9 @@ namespace CSharpTest.test
 {
     public class CustomizedNetworkTest
     {
-        static int[] layers = { 4, 6, 8, 5, 3 };
+        int[] layers = { 4, 6, 8, 5, 3 };
 
-        static ActivationFunction activationF(int layerIndex)
+        ActivationFunction activationF(int layerIndex)
         {
             switch (layerIndex)
             {
@@ -24,53 +24,53 @@ namespace CSharpTest.test
             }
         }
 
-        static Random rnd = new Random(1000);
+        Random rnd = new Random(1000);
 
-        static double weightInitF(int _layerIndex)
+        double weightInitF(int _layerIndex)
         {
             return 1.0 - 2.0 * rnd.NextDouble();
         }
 
-        static NeuralNetwork justCreatedNeuralNetwork = NeuralNetwork.customizedInit(
-            layers,
-            activationF,
-            weightInitF
-        );
+        NeuralNetwork justCreatedNeuralNetwork;
 
-        static string justCreatedNeuralNetworkJson = NeuralNetwork.toJson(justCreatedNeuralNetwork);
+        string neuralNetworkJson = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "resources", "network.json"));
+
+        string neuralNetworkSvg = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "resources", "drawing.svg"));
+
+        NeuralNetwork neuralNetwork;
+
+        double[] inputValues = { 1.0, 0.5625, 0.511111, 0.47619 };
+
+        double[] expectedOutput = { 0.4, 0.05, 0.2 };
+
+        double learningRate = 0.01;
+
+        public CustomizedNetworkTest()
+        {
+            justCreatedNeuralNetwork =
+                new NeuralNetwork(layers, activationF, weightInitF);
+            neuralNetwork = new NeuralNetwork(neuralNetworkJson);
+        }
 
         [Fact]
         public void neuralNetworkOfToJson()
         {
-            NeuralNetwork netJson = NeuralNetwork.ofJson(justCreatedNeuralNetworkJson);
+            string justCreatedNeuralNetworkJson = justCreatedNeuralNetwork.toJson();
+            NeuralNetwork netJson = new NeuralNetwork(justCreatedNeuralNetworkJson);
             Assert.Equal(
                 justCreatedNeuralNetworkJson,
-                NeuralNetwork.toJson(netJson)
+                netJson.toJson()
             );
         }
-
-        static string neuralNetworkJson = File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, "resources", "network.json"));
-
-        static string neuralNetworkSvg = File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, "resources", "drawing.svg"));
-
-        static NeuralNetwork neuralNetwork = NeuralNetwork.ofJson(neuralNetworkJson);
-
-        static double[] inputValues = { 1.0, 0.5625, 0.511111, 0.47619 };
-
-        static double[] expectedOutput = { 0.4, 0.05, 0.2 };
-
-        static double[] prediction = NeuralNetwork.prediction(neuralNetwork, inputValues);
 
         [Fact]
         public void neuralNetworkPrediction()
         {
             double[] expected = { -0.013959435951885571, -0.16770539176070537, 0.6127887629040738 };
-            TestHelpers.AssertClose(expected, prediction);
+            TestHelpers.AssertClose(expected, neuralNetwork.prediction(inputValues));
         }
-
-        static double learningRate = 0.01;
 
         [Fact]
         public void neuralNetworkNormalErrors()
@@ -84,7 +84,7 @@ namespace CSharpTest.test
             };
             TestHelpers.AssertClose(
                 expected,
-                NeuralNetwork.errors(neuralNetwork, learningRate, inputValues, expectedOutput)
+                neuralNetwork.errors(learningRate, inputValues, expectedOutput)
             );
         }
 
@@ -92,18 +92,12 @@ namespace CSharpTest.test
         public void neuralNetworkZeroErrors()
         {
             double[] expected = { 0.0, 0.0, 0.0, 0.0 };
+            double[] prediction = neuralNetwork.prediction(inputValues);
             TestHelpers.AssertClose(
                 expected,
-                NeuralNetwork.errors(neuralNetwork, learningRate, inputValues, prediction)
+                neuralNetwork.errors(learningRate, inputValues, prediction)
             );
         }
-
-        static NeuralNetwork fitNeuralNetwork = NeuralNetwork.fit(
-            neuralNetwork,
-            learningRate,
-            inputValues,
-            expectedOutput
-        );
 
         [Fact]
         public void fitNeuralNetworkPrediction()
@@ -114,10 +108,10 @@ namespace CSharpTest.test
                 -0.15125974009365789,
                 0.56323632123593514
             };
-            TestHelpers.AssertClose(
-                expected,
-                NeuralNetwork.prediction(fitNeuralNetwork, inputValues)
-            );
+
+            neuralNetwork.fit(learningRate, inputValues, expectedOutput);
+
+            TestHelpers.AssertClose(expected, neuralNetwork.prediction(inputValues));
         }
 
         [Fact]
@@ -125,7 +119,7 @@ namespace CSharpTest.test
         {
             Assert.Equal(
                 neuralNetworkSvg,
-                NeuralNetwork.toSvg(neuralNetwork)
+                neuralNetwork.toSvg()
             );
         }
     }
