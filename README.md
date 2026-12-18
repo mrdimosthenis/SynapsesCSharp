@@ -2,6 +2,8 @@
 
 A **neural networks** library for **C#**!
 
+API documentation: <https://mrdimosthenis.github.io/SynapsesCSharp/>
+
 ```bash
 dotnet add package SynapsesCSharp --version 8.0.0-rc.1
 ```

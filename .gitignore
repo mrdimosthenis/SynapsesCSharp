@@ -3,6 +3,8 @@ obj/
 TestResults/
 artifacts/
 packages/
+api/
+_site/
 .vs/
 .idea/
 *.user
